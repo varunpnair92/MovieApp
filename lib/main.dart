@@ -98,28 +98,53 @@ class _DashboardPageState extends State<DashboardPage> {
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
+                final visibleChannels = provider.channels.where((c) => c.isVisible).toList();
+                final visibleCount = visibleChannels.length;
+                final isAnyFullScreen = provider.fullScreenIndex != null;
+
                 return Stack(
                   children: List.generate(provider.channels.length, (index) {
+                    final channel = provider.channels[index];
                     final isFullScreen = provider.fullScreenIndex == index;
-                    final isAnyFullScreen = provider.fullScreenIndex != null;
                     
                     double left = 0;
                     double top = 0;
                     double width = constraints.maxWidth;
                     double height = constraints.maxHeight;
 
-                    bool isHidden = isAnyFullScreen && !isFullScreen;
+                    bool isHiddenByFullScreen = isAnyFullScreen && !isFullScreen;
+                    bool isHiddenByUser = !channel.isVisible;
+                    bool isTrulyHidden = isHiddenByFullScreen || isHiddenByUser;
 
                     if (!isFullScreen) {
-                      int crossAxisCount = constraints.maxWidth > 900 ? 3 : (constraints.maxWidth > 600 ? 2 : 1);
-                      int row = index ~/ crossAxisCount;
-                      int col = index % crossAxisCount;
+                      // Calculate layout based on visible count
+                      int crossAxisCount = 1;
+                      if (visibleCount > 4) {
+                        crossAxisCount = constraints.maxWidth > 900 ? 3 : 2;
+                      } else if (visibleCount > 1) {
+                        crossAxisCount = 2;
+                      } else {
+                        crossAxisCount = 1;
+                      }
+
+                      // Find the index among visible channels
+                      int visibleIndex = visibleChannels.indexOf(channel);
                       
-                      width = isHidden ? 0 : constraints.maxWidth / crossAxisCount;
-                      height = isHidden ? 0 : width * (9 / 16); 
-                      
-                      left = isHidden ? 0 : col * (constraints.maxWidth / crossAxisCount);
-                      top = isHidden ? 0 : row * (constraints.maxWidth / crossAxisCount * (9/16));
+                      if (visibleIndex != -1 && !isTrulyHidden) {
+                        int row = visibleIndex ~/ crossAxisCount;
+                        int col = visibleIndex % crossAxisCount;
+                        
+                        width = constraints.maxWidth / crossAxisCount;
+                        height = width * (9 / 16); 
+                        
+                        left = col * width;
+                        top = row * height;
+                      } else {
+                        width = 0;
+                        height = 0;
+                        left = 0;
+                        top = 0;
+                      }
                     }
 
                     return AnimatedPositioned(
@@ -130,11 +155,11 @@ class _DashboardPageState extends State<DashboardPage> {
                       width: width,
                       height: height,
                       child: Visibility(
-                        visible: !isHidden,
+                        visible: !isTrulyHidden,
                         maintainState: true,
                         child: VideoTile(
-                          key: ValueKey(provider.channels[index].videoId),
-                          channel: provider.channels[index],
+                          key: ValueKey(channel.videoId),
+                          channel: channel,
                           onToggleMute: () => provider.toggleMute(index),
                           onToggleFullScreen: () => provider.setFullScreen(isFullScreen ? null : index),
                           isFullScreen: isFullScreen,
