@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live News Grid | Malayalam News Dashboard</title>
+    <meta name="description" content="A premium 3x3 grid dashboard for monitoring live Malayalam news channels.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <header class="main-header">
+            <div class="logo">
+                <span class="live-dot"></span>
+                <h1>Live Grid</h1>
+            </div>
+            <div class="stats">
+                <span id="active-count">9 Channels Active</span>
+            </div>
+        </header>
+
+        <main class="grid-container" id="video-grid">
+            <!-- Grid items will be injected by JS -->
+        </main>
+
+        <aside class="control-panel" id="control-panel">
+            <div class="panel-header">
+                <h2>Audio Focus</h2>
+                <div class="panel-actions">
+                    <button id="show-all" title="Show All">Show All</button>
+                    <button id="hide-all" title="Hide All">Hide All</button>
+                </div>
+            </div>
+            <div class="channel-list" id="channel-list">
+                <!-- Channel list items will be injected by JS -->
+            </div>
+            <div class="panel-footer">
+                <button id="mute-all" class="secondary-btn">Mute All</button>
+                <button id="unmute-all" class="secondary-btn">Unmute All</button>
+            </div>
+        </aside>
+
+        <button class="toggle-panel" id="toggle-panel">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        </button>
+    </div>
+
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script src="app.js"></script>
+</body>
+</html>
