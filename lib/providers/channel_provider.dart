@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart' as iframe;
+import 'package:youtube_player_flutter/youtube_player_flutter.dart' as mobile;
 import '../models/channel_model.dart';
 
 class ChannelProvider with ChangeNotifier {
@@ -23,16 +25,32 @@ class ChannelProvider with ChangeNotifier {
 
   void _initControllers() {
     for (var channel in _channels) {
-      channel.controller = YoutubePlayerController.fromVideoId(
-        videoId: channel.videoId,
-        autoPlay: true,
-        params: const YoutubePlayerParams(
-          mute: true,
-          showControls: false,
-          showFullscreenButton: false,
-          loop: true,
-        ),
-      );
+      if (kIsWeb) {
+        channel.controller = iframe.YoutubePlayerController.fromVideoId(
+          videoId: channel.videoId,
+          autoPlay: true,
+          params: const iframe.YoutubePlayerParams(
+            mute: true,
+            showControls: false,
+            showFullscreenButton: false,
+            loop: true,
+            playsInline: true,
+          ),
+        );
+      } else {
+        channel.controller = mobile.YoutubePlayerController(
+          initialVideoId: channel.videoId,
+          flags: const mobile.YoutubePlayerFlags(
+            autoPlay: true,
+            mute: true,
+            disableDragSeek: true,
+            loop: true,
+            isLive: true,
+            forceHD: false,
+            enableCaption: false,
+          ),
+        );
+      }
     }
   }
 
@@ -50,15 +68,29 @@ class ChannelProvider with ChangeNotifier {
     // Audio Focus: Mute all first
     for (var channel in _channels) {
       channel.isMuted = true;
-      channel.controller?.mute();
+      if (channel.controller != null) {
+        if (kIsWeb) {
+          (channel.controller as iframe.YoutubePlayerController).mute();
+        } else {
+          (channel.controller as mobile.YoutubePlayerController).mute();
+        }
+      }
     }
 
     // Toggle target
     _channels[index].isMuted = !wasMuted;
     if (_channels[index].isMuted) {
-      _channels[index].controller?.mute();
+      if (kIsWeb) {
+        (_channels[index].controller as iframe.YoutubePlayerController).mute();
+      } else {
+        (_channels[index].controller as mobile.YoutubePlayerController).mute();
+      }
     } else {
-      _channels[index].controller?.unMute();
+      if (kIsWeb) {
+        (_channels[index].controller as iframe.YoutubePlayerController).unMute();
+      } else {
+        (_channels[index].controller as mobile.YoutubePlayerController).unMute();
+      }
     }
     notifyListeners();
   }
@@ -71,7 +103,13 @@ class ChannelProvider with ChangeNotifier {
   void muteAll() {
     for (var channel in _channels) {
       channel.isMuted = true;
-      channel.controller?.mute();
+      if (channel.controller != null) {
+        if (kIsWeb) {
+          (channel.controller as iframe.YoutubePlayerController).mute();
+        } else {
+          (channel.controller as mobile.YoutubePlayerController).mute();
+        }
+      }
     }
     notifyListeners();
   }
@@ -79,7 +117,13 @@ class ChannelProvider with ChangeNotifier {
   void unmuteAll() {
     for (var channel in _channels) {
       channel.isMuted = false;
-      channel.controller?.unMute();
+      if (channel.controller != null) {
+        if (kIsWeb) {
+          (channel.controller as iframe.YoutubePlayerController).unMute();
+        } else {
+          (channel.controller as mobile.YoutubePlayerController).unMute();
+        }
+      }
     }
     notifyListeners();
   }
@@ -101,7 +145,13 @@ class ChannelProvider with ChangeNotifier {
   @override
   void dispose() {
     for (var channel in _channels) {
-      channel.controller?.close();
+      if (channel.controller != null) {
+        if (kIsWeb) {
+          (channel.controller as iframe.YoutubePlayerController).close();
+        } else {
+          (channel.controller as mobile.YoutubePlayerController).dispose();
+        }
+      }
     }
     super.dispose();
   }

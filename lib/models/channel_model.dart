@@ -5,7 +5,7 @@ class ChannelModel {
   final String videoId;
   bool isMuted;
   bool isVisible;
-  YoutubePlayerController? controller;
+  dynamic controller;
 
   ChannelModel({
     required this.name,

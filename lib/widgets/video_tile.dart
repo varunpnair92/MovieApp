@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart' as iframe;
+import 'package:youtube_player_flutter/youtube_player_flutter.dart' as mobile;
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import '../models/channel_model.dart';
 
@@ -35,10 +37,17 @@ class VideoTile extends StatelessWidget {
     return Stack(
       children: [
         // The Video Player (underneath)
-        YoutubePlayer(
-          controller: controller,
-          aspectRatio: 16 / 9,
-        ),
+        if (kIsWeb)
+          iframe.YoutubePlayer(
+            controller: controller as iframe.YoutubePlayerController,
+            aspectRatio: 16 / 9,
+          )
+        else
+          mobile.YoutubePlayer(
+            controller: controller as mobile.YoutubePlayerController,
+            aspectRatio: 16 / 9,
+            showVideoProgressIndicator: false,
+          ),
         
         // The Gesture Interceptor (on top)
         Positioned.fill(
