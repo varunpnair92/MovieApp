@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import '../models/channel_model.dart';
 
 class ChannelProvider with ChangeNotifier {
@@ -16,6 +17,25 @@ class ChannelProvider with ChangeNotifier {
 
   int? _fullScreenIndex;
 
+  ChannelProvider() {
+    _initControllers();
+  }
+
+  void _initControllers() {
+    for (var channel in _channels) {
+      channel.controller = YoutubePlayerController.fromVideoId(
+        videoId: channel.videoId,
+        autoPlay: true,
+        params: const YoutubePlayerParams(
+          mute: true,
+          showControls: false,
+          showFullscreenButton: false,
+          loop: true,
+        ),
+      );
+    }
+  }
+
   List<ChannelModel> get channels => _channels;
   int? get fullScreenIndex => _fullScreenIndex;
 
@@ -30,10 +50,16 @@ class ChannelProvider with ChangeNotifier {
     // Audio Focus: Mute all first
     for (var channel in _channels) {
       channel.isMuted = true;
+      channel.controller?.mute();
     }
 
     // Toggle target
     _channels[index].isMuted = !wasMuted;
+    if (_channels[index].isMuted) {
+      _channels[index].controller?.mute();
+    } else {
+      _channels[index].controller?.unMute();
+    }
     notifyListeners();
   }
 
@@ -45,6 +71,7 @@ class ChannelProvider with ChangeNotifier {
   void muteAll() {
     for (var channel in _channels) {
       channel.isMuted = true;
+      channel.controller?.mute();
     }
     notifyListeners();
   }
@@ -52,6 +79,7 @@ class ChannelProvider with ChangeNotifier {
   void unmuteAll() {
     for (var channel in _channels) {
       channel.isMuted = false;
+      channel.controller?.unMute();
     }
     notifyListeners();
   }
@@ -68,5 +96,13 @@ class ChannelProvider with ChangeNotifier {
       channel.isVisible = false;
     }
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    for (var channel in _channels) {
+      channel.controller?.close();
+    }
+    super.dispose();
   }
 }

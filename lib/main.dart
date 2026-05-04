@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'providers/channel_provider.dart';
 import 'widgets/video_tile.dart';
 import 'widgets/control_panel.dart';
-import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 void main() {
   runApp(
@@ -97,45 +96,55 @@ class _DashboardPageState extends State<DashboardPage> {
       body: Row(
         children: [
           Expanded(
-            child: provider.fullScreenIndex != null
-                ? PointerInterceptor(
-                    child: Stack(
-                      children: [
-                        VideoTile(
-                          channel: provider.channels[provider.fullScreenIndex!],
-                          onToggleMute: () => provider.toggleMute(provider.fullScreenIndex!),
-                          onToggleFullScreen: () => provider.setFullScreen(null),
-                          isFullScreen: true,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return Stack(
+                  children: List.generate(provider.channels.length, (index) {
+                    final isFullScreen = provider.fullScreenIndex == index;
+                    final isAnyFullScreen = provider.fullScreenIndex != null;
+                    
+                    double left = 0;
+                    double top = 0;
+                    double width = constraints.maxWidth;
+                    double height = constraints.maxHeight;
+
+                    bool isHidden = isAnyFullScreen && !isFullScreen;
+
+                    if (!isFullScreen) {
+                      int crossAxisCount = constraints.maxWidth > 900 ? 3 : (constraints.maxWidth > 600 ? 2 : 1);
+                      int row = index ~/ crossAxisCount;
+                      int col = index % crossAxisCount;
+                      
+                      width = isHidden ? 0 : constraints.maxWidth / crossAxisCount;
+                      height = isHidden ? 0 : width * (9 / 16); 
+                      
+                      left = isHidden ? 0 : col * (constraints.maxWidth / crossAxisCount);
+                      top = isHidden ? 0 : row * (constraints.maxWidth / crossAxisCount * (9/16));
+                    }
+
+                    return AnimatedPositioned(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeInOut,
+                      left: left,
+                      top: top,
+                      width: width,
+                      height: height,
+                      child: Visibility(
+                        visible: !isHidden,
+                        maintainState: true,
+                        child: VideoTile(
+                          key: ValueKey(provider.channels[index].videoId),
+                          channel: provider.channels[index],
+                          onToggleMute: () => provider.toggleMute(index),
+                          onToggleFullScreen: () => provider.setFullScreen(isFullScreen ? null : index),
+                          isFullScreen: isFullScreen,
                         ),
-                        Positioned(
-                          top: 20,
-                          right: 20,
-                          child: FloatingActionButton.small(
-                            onPressed: () => provider.setFullScreen(null),
-                            backgroundColor: Colors.black54,
-                            child: const Icon(Icons.close, color: Colors.white, size: 24),
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : GridView.builder(
-                    padding: const EdgeInsets.all(1),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: isDesktop ? 3 : (MediaQuery.of(context).size.width > 600 ? 2 : 1),
-                      childAspectRatio: 16 / 9,
-                      crossAxisSpacing: 1,
-                      mainAxisSpacing: 1,
-                    ),
-                    itemCount: provider.channels.length,
-                    itemBuilder: (context, index) {
-                      return VideoTile(
-                        channel: provider.channels[index],
-                        onToggleMute: () => provider.toggleMute(index),
-                        onToggleFullScreen: () => provider.setFullScreen(index),
-                      );
-                    },
-                  ),
+                      ),
+                    );
+                  }),
+                );
+              },
+            ),
           ),
           if (_isPanelVisible && provider.fullScreenIndex == null) const ControlPanel(),
         ],

@@ -3,7 +3,7 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import '../models/channel_model.dart';
 
-class VideoTile extends StatefulWidget {
+class VideoTile extends StatelessWidget {
   final ChannelModel channel;
   final VoidCallback onToggleMute;
   final VoidCallback onToggleFullScreen;
@@ -18,40 +18,8 @@ class VideoTile extends StatefulWidget {
   });
 
   @override
-  State<VideoTile> createState() => _VideoTileState();
-}
-
-class _VideoTileState extends State<VideoTile> {
-  late YoutubePlayerController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = YoutubePlayerController.fromVideoId(
-      videoId: widget.channel.videoId,
-      autoPlay: true,
-      params: const YoutubePlayerParams(
-        mute: true,
-        showControls: false,
-        showFullscreenButton: false,
-        loop: true,
-      ),
-    );
-  }
-
-  @override
-  void didUpdateWidget(VideoTile oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.channel.isMuted) {
-      _controller.mute();
-    } else {
-      _controller.unMute();
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (!widget.channel.isVisible) {
+    if (!channel.isVisible) {
       return Container(
         color: Colors.black,
         child: const Center(
@@ -60,28 +28,38 @@ class _VideoTileState extends State<VideoTile> {
       );
     }
 
-    return PointerInterceptor(
-      child: Stack(
-        children: [
-          YoutubePlayer(
-            controller: _controller,
-            aspectRatio: 16 / 9,
-          ),
-          // Gesture detector for mute/unmute
-          Positioned.fill(
+    // Ensure we have a controller
+    final controller = channel.controller;
+    if (controller == null) return const SizedBox.shrink();
+
+    return Stack(
+      children: [
+        // The Video Player (underneath)
+        YoutubePlayer(
+          controller: controller,
+          aspectRatio: 16 / 9,
+        ),
+        
+        // The Gesture Interceptor (on top)
+        Positioned.fill(
+          child: PointerInterceptor(
             child: GestureDetector(
-              onTap: widget.onToggleMute,
+              behavior: HitTestBehavior.opaque,
+              onTap: onToggleMute,
+              onDoubleTap: onToggleFullScreen,
               child: Container(
                 color: Colors.transparent,
               ),
             ),
           ),
-          // Channel Label
-          Visibility(
-            visible: !widget.isFullScreen,
-            child: Positioned(
-              top: 8,
-              left: 8,
+        ),
+        
+        // Channel Label
+        if (!isFullScreen)
+          Positioned(
+            top: 8,
+            left: 8,
+            child: PointerInterceptor(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
@@ -89,7 +67,7 @@ class _VideoTileState extends State<VideoTile> {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  widget.channel.name,
+                  channel.name,
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 10,
@@ -99,32 +77,26 @@ class _VideoTileState extends State<VideoTile> {
               ),
             ),
           ),
-          // Fullscreen Button
-          Visibility(
-            visible: !widget.isFullScreen,
-            child: Positioned(
-              top: 4,
-              right: 4,
+          
+        // Fullscreen Button
+        if (!isFullScreen)
+          Positioned(
+            top: 4,
+            right: 4,
+            child: PointerInterceptor(
               child: IconButton(
                 icon: const Icon(
                   Icons.fullscreen,
                   color: Colors.white70,
                   size: 20,
                 ),
-                onPressed: widget.onToggleFullScreen,
+                onPressed: onToggleFullScreen,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
               ),
             ),
           ),
-        ],
-      ),
+      ],
     );
-  }
-
-  @override
-  void dispose() {
-    _controller.close();
-    super.dispose();
   }
 }
